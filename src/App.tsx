@@ -1,5 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { APP_NAME } from '../app.config'
+import { DataSettings } from './DataSettings'
+import { Library } from './Library'
 import { getTheme, setTheme, type Theme } from './theme'
 
 type Tab = 'today' | 'library' | 'progress' | 'settings'
@@ -30,9 +32,8 @@ const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
   },
 ]
 
-const EMPTY: Record<Exclude<Tab, 'settings'>, { title: string; text: string }> = {
+const EMPTY: Record<'today' | 'progress', { title: string; text: string }> = {
   today: { title: 'Пока пусто', text: 'Здесь появятся отметка боли и тренировка на сегодня.' },
-  library: { title: 'База не загружена', text: 'Здесь будут твои упражнения и комплексы.' },
   progress: { title: 'Данных ещё нет', text: 'Здесь будут графики боли и весов и календарь тренировок.' },
 }
 
@@ -51,6 +52,8 @@ export function App() {
         <h1>{TABS.find((t) => t.id === tab)!.label}</h1>
         {tab === 'settings' ? (
           <Settings />
+        ) : tab === 'library' ? (
+          <Library />
         ) : (
           <section className="empty">
             <h2>{EMPTY[tab].title}</h2>
@@ -94,6 +97,7 @@ function Settings() {
           </button>
         ))}
       </div>
+      <DataSettings />
       <h2>Приложение</h2>
       <dl>
         <div>
