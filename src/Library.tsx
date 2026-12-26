@@ -1,111 +1,176 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { ComplexScreen } from './ComplexScreen'
 import { db } from './db'
-import { PLACE_LABEL, planText, plural, TYPE_LABEL } from './format'
-import type { Complex, ComplexItem, Exercise } from './model'
+import { ExerciseScreen } from './ExerciseScreen'
+import { planText, plural, variantsText } from './format'
+import type { Complex, Exercise } from './model'
+import { href, useRoute } from './route'
+import { type Filter, findExercises, NO_EQUIPMENT } from './search'
 
-export function Library() {
-  const data = useLiveQuery(async () => ({
-    exercises: await db.exercises.toArray(),
-    complexes: await db.complexes.toArray(),
-  }))
-  if (!data) return null
-  if (!data.exercises.length)
-    return (
-      <section className="empty">
-        <h2>База не загружена</h2>
-        <p>Открой «Настройки» и нажми «Импортировать файл».</p>
-      </section>
-    )
-
-  const exercises = new Map(data.exercises.map((e) => [e.id, e]))
-  const complexes = new Map(data.complexes.map((c) => [c.id, c]))
-  const collator = new Intl.Collator('ru', { numeric: true })
-  const byGroup = Map.groupBy(
-    data.exercises.toSorted((a, b) => collator.compare(a.id, b.id)),
-    (e) => e.group,
-  )
-  const byStatus = (status: Complex['status']) => data.complexes.filter((c) => c.status === status)
-
-  return (
-    <>
-      <h2>Комплексы</h2>
-      {byStatus('active').map((c) => (
-        <ComplexCard key={c.id} complex={c} exercises={exercises} complexes={complexes} />
-      ))}
-      {byStatus('archive').length > 0 && <h2>Архив комплексов</h2>}
-      {byStatus('archive').map((c) => (
-        <ComplexCard key={c.id} complex={c} exercises={exercises} complexes={complexes} />
-      ))}
-      <h2>Упражнения</h2>
-      {[...byGroup].map(([group, list]) => (
-        <details key={group}>
-          <summary>
-            {group}
-            <small>{plural(list.length, 'упражнение', 'упражнения', 'упражнений')}</small>
-          </summary>
-          <ul>
-            {list.map((e) => (
-              <li key={e.id}>
-                <span>{e.name}</span>
-                <small>{e.plans.map((p) => planText(p, e.sides)).join(' или ')}</small>
-                {e.hint && <small>{e.hint}</small>}
-                {e.status === 'archive' && <small>В архиве</small>}
-                {e.clarify && <Clarify text={e.clarify} />}
-              </li>
-            ))}
-          </ul>
-        </details>
-      ))}
-    </>
-  )
-}
-
-interface CardProps {
-  complex: Complex
+export interface LibraryData {
   exercises: Map<string, Exercise>
   complexes: Map<string, Complex>
 }
 
-function ComplexCard({ complex, exercises, complexes }: CardProps) {
-  const nameOf = (ref: ComplexItem['ref']) =>
-    'exercise' in ref ? exercises.get(ref.exercise)?.name : `Комплекс «${complexes.get(ref.complex)?.name}»`
+export function Library() {
+  const [, kind, id] = useRoute()
+  const [section, setSection] = useState<'complexes' | 'exercises'>('complexes')
+  const [filter, setFilter] = useState<Filter>({ text: '', group: '', equipment: '' })
+  const listScroll = useRef(0)
+  const data = useLiveQuery(async (): Promise<LibraryData> => {
+    const [exercises, complexes] = await Promise.all([db.exercises.toArray(), db.complexes.toArray()])
+    const collator = new Intl.Collator('ru', { numeric: true })
+    exercises.sort((a, b) => collator.compare(a.id, b.id))
+    return {
+      exercises: new Map(exercises.map((e) => [e.id, e])),
+      complexes: new Map(complexes.map((c) => [c.id, c])),
+    }
+  })
+
+  // Карточка открывается сверху, а список возвращается туда, где его оставили.
+  useLayoutEffect(() => {
+    window.scrollTo(0, id ? 0 : listScroll.current)
+    if (id) return
+    const save = () => (listScroll.current = window.scrollY)
+    window.addEventListener('scroll', save, { passive: true })
+    return () => window.removeEventListener('scroll', save)
+  }, [id])
+
+  if (!data) return null
+  const exercise = kind === 'exercise' ? data.exercises.get(id) : undefined
+  const complex = kind === 'complex' ? data.complexes.get(id) : undefined
+  if (exercise) return <ExerciseScreen exercise={exercise} data={data} />
+  if (complex) return <ComplexScreen key={complex.id} complex={complex} data={data} />
+
+  if (!data.exercises.size)
+    return (
+      <>
+        <h1>База</h1>
+        <section className="empty">
+          <h2>База не загружена</h2>
+          <p>Открой «Настройки» и нажми «Импортировать файл».</p>
+        </section>
+      </>
+    )
 
   return (
-    <details>
-      <summary>
-        {complex.name}
-        <small>
-          {complex.variants
-            .map((v) => (complex.variants.length > 1 ? `${PLACE_LABEL[v.place]} ${TYPE_LABEL[v.type]}` : TYPE_LABEL[v.type]))
-            .join(', ')}
-          {', '}
-          {plural(complex.items.length, 'пункт', 'пункта', 'пунктов')}
-        </small>
-      </summary>
-      {complex.clarify && <Clarify text={complex.clarify} />}
-      {complex.note && <p className="hint">{complex.note}</p>}
-      <ol>
-        {complex.items.map((item, i) => {
-          const e = 'exercise' in item.ref ? exercises.get(item.ref.exercise) : undefined
-          const plan = item.plan ?? e?.plans[0]
-          return (
-            <li key={i}>
-              <span>{nameOf(item.ref)}</span>
-              {e && plan && <small>{planText(plan, e.sides)}</small>}
-              {e && item.gymPlan && <small>В зале: {planText(item.gymPlan, e.sides)}</small>}
-              {item.alt && <small>Можно заменить: {nameOf(item.alt)}</small>}
-              {item.onlyIn && (
-                <small>
-                  Только {PLACE_LABEL[item.onlyIn]}
-                  {item.optional && ', по желанию'}
-                </small>
-              )}
-            </li>
-          )
-        })}
-      </ol>
-    </details>
+    <>
+      <h1>База</h1>
+      <div className="segmented" role="group" aria-label="Что показать">
+        <button aria-pressed={section === 'complexes'} onClick={() => setSection('complexes')}>
+          Комплексы
+        </button>
+        <button aria-pressed={section === 'exercises'} onClick={() => setSection('exercises')}>
+          Упражнения
+        </button>
+      </div>
+      {section === 'complexes' ? (
+        <Complexes complexes={[...data.complexes.values()]} />
+      ) : (
+        <Exercises exercises={[...data.exercises.values()]} filter={filter} onFilter={setFilter} />
+      )}
+    </>
   )
 }
 
-const Clarify = ({ text }: { text: string }) => <small className="clarify">Уточнить: {text}</small>
+function Complexes({ complexes }: { complexes: Complex[] }) {
+  const rows = (status: Complex['status']) =>
+    complexes
+      .filter((c) => c.status === status)
+      .map((c) => (
+        <li key={c.id}>
+          <a href={href('library', 'complex', c.id)}>
+            {c.name}
+            <small>
+              {variantsText(c)}, {plural(c.items.length, 'пункт', 'пункта', 'пунктов')}
+            </small>
+            {c.clarify && <small className="clarify">Уточнить: {c.clarify}</small>}
+          </a>
+        </li>
+      ))
+  const archive = rows('archive')
+
+  return (
+    <>
+      <ul className="card first">{rows('active')}</ul>
+      {archive.length > 0 && (
+        <>
+          <h2>Архив</h2>
+          <ul className="card">{archive}</ul>
+        </>
+      )}
+    </>
+  )
+}
+
+interface ExercisesProps {
+  exercises: Exercise[]
+  filter: Filter
+  onFilter: (f: Filter) => void
+}
+
+function Exercises({ exercises, filter, onFilter }: ExercisesProps) {
+  const groups = [...new Set(exercises.map((e) => e.group))]
+  const equipment = [...new Set(exercises.flatMap((e) => e.equipment))].sort((a, b) => a.localeCompare(b, 'ru'))
+  const found = findExercises(exercises, filter)
+  const active = Boolean(filter.text || filter.group || filter.equipment)
+
+  return (
+    <>
+      <div className="filters">
+        <input
+          type="search"
+          placeholder="Найти упражнение"
+          aria-label="Найти упражнение"
+          autoComplete="off"
+          autoCorrect="off"
+          enterKeyHint="search"
+          value={filter.text}
+          onChange={(e) => onFilter({ ...filter, text: e.target.value })}
+          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+        />
+        <select
+          aria-label="Группа"
+          value={filter.group}
+          onChange={(e) => onFilter({ ...filter, group: e.target.value })}
+        >
+          <option value="">Все группы</option>
+          {groups.map((g) => (
+            <option key={g}>{g}</option>
+          ))}
+        </select>
+        <select
+          aria-label="Инвентарь"
+          value={filter.equipment}
+          onChange={(e) => onFilter({ ...filter, equipment: e.target.value })}
+        >
+          <option value="">Любой инвентарь</option>
+          <option value={NO_EQUIPMENT}>Без инвентаря</option>
+          {equipment.map((x) => (
+            <option key={x}>{x}</option>
+          ))}
+        </select>
+      </div>
+      <div className="found">
+        <p role="status">{plural(found.length, 'упражнение', 'упражнения', 'упражнений')}</p>
+        {active && <button onClick={() => onFilter({ text: '', group: '', equipment: '' })}>Сбросить</button>}
+      </div>
+      {found.length > 0 && (
+        <ul className="card">
+          {found.map((e) => (
+            <li key={e.id}>
+              <a href={href('library', 'exercise', e.id)}>
+                {e.name}
+                <small>
+                  {e.plans.map((p) => planText(p, e.sides)).join(' или ')}
+                  {e.status === 'archive' && ', в архиве'}
+                </small>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  )
+}

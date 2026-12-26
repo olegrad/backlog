@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { APP_NAME } from '../app.config'
 import { DataSettings } from './DataSettings'
 import { Library } from './Library'
+import { replaceRoute, useRoute } from './route'
 import { getTheme, setTheme, type Theme } from './theme'
 
 type Tab = 'today' | 'library' | 'progress' | 'settings'
@@ -44,12 +45,13 @@ const THEMES: { id: Theme; label: string }[] = [
 ]
 
 export function App() {
-  const [tab, setTab] = useState<Tab>('today')
+  const [first] = useRoute()
+  const tab = TABS.find((t) => t.id === first)?.id ?? 'today'
 
   return (
     <>
       <main key={tab}>
-        <h1>{TABS.find((t) => t.id === tab)!.label}</h1>
+        {tab !== 'library' && <h1>{TABS.find((t) => t.id === tab)!.label}</h1>}
         {tab === 'settings' ? (
           <Settings />
         ) : tab === 'library' ? (
@@ -63,7 +65,7 @@ export function App() {
       </main>
       <nav aria-label="Разделы">
         {TABS.map((t) => (
-          <button key={t.id} aria-current={t.id === tab ? 'page' : undefined} onClick={() => setTab(t.id)}>
+          <button key={t.id} aria-current={t.id === tab ? 'page' : undefined} onClick={() => replaceRoute(t.id)}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               {t.icon}
             </svg>

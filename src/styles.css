@@ -204,25 +204,6 @@ button:disabled {
   opacity: 0.45;
 }
 
-details {
-  margin-bottom: 8px;
-  padding: 0 16px;
-  border-radius: 16px;
-  background: var(--surface);
-}
-
-summary {
-  padding: 12px 0;
-  font-weight: 600;
-  cursor: pointer;
-  list-style: none;
-  touch-action: manipulation;
-}
-
-summary::-webkit-details-marker {
-  display: none;
-}
-
 small {
   display: block;
   color: var(--muted);
@@ -230,24 +211,119 @@ small {
   font-weight: 400;
 }
 
-ul,
-ol {
-  padding: 0;
+.card {
+  padding: 0 16px;
+  border-radius: 16px;
+  background: var(--surface);
   list-style: none;
 }
 
-li {
-  padding: 11px 0;
+.card li + li {
   border-top: 1px solid var(--line);
 }
 
-details > .clarify {
-  padding-bottom: 11px;
+.card a {
+  display: block;
+  padding: 11px 0;
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
-details > .hint {
-  margin: 0;
-  padding-bottom: 11px;
+.card a:active {
+  opacity: 0.55;
+}
+
+a:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.first,
+h1 + .segmented {
+  margin-top: 16px;
+}
+
+.long {
+  font-size: 28px;
+  overflow-wrap: anywhere;
+}
+
+.lead {
+  margin-top: 10px;
+}
+
+.back {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: -8px 0 8px -8px;
+  padding-right: 12px;
+  color: var(--accent);
+}
+
+.back svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+a.secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.filters input {
+  grid-column: 1 / -1;
+}
+
+/* Меньше 16px нельзя: iOS увеличит страницу при вводе. */
+input[type='search'],
+select {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  appearance: none;
+  text-overflow: ellipsis;
+}
+
+input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.found {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.found button {
+  color: var(--accent);
+  font-size: 15px;
 }
 
 .clarify {

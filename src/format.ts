@@ -1,4 +1,4 @@
-import type { ComplexType, Exercise, Place, Plan } from './model'
+import type { Complex, ComplexType, Exercise, Place, Plan } from './model'
 
 export const TYPE_LABEL: Record<ComplexType, string> = {
   soft: 'мягкий',
@@ -9,7 +9,7 @@ export const PLACE_LABEL: Record<Place, string> = { home: 'дома', gym: 'в �
 
 const range = (a?: number, b?: number) => (a === undefined ? '' : b && b !== a ? `${a}–${b}` : `${a}`)
 
-const num = (n: number) => String(n).replace('.', ',')
+export const num = (n: number) => String(n).replace('.', ',')
 
 export function planText(plan: Plan, sides: Exercise['sides'] = 'none'): string {
   const sets = range(plan.sets, plan.setsMax)
@@ -38,3 +38,8 @@ export function plural(n: number, one: string, few: string, many: string) {
   const h = n % 100
   return `${n} ${d === 1 && h !== 11 ? one : d >= 2 && d <= 4 && (h < 12 || h > 14) ? few : many}`
 }
+
+export const variantsText = ({ variants }: Complex) =>
+  variants
+    .map((v) => (variants.length > 1 ? `${PLACE_LABEL[v.place]} ${TYPE_LABEL[v.type]}` : TYPE_LABEL[v.type]))
+    .join(', ')
