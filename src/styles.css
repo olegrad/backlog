@@ -1,0 +1,169 @@
+:root {
+  color-scheme: light;
+  --bg: #f4f5f2;
+  --surface: #ffffff;
+  --text: #1b211e;
+  --muted: #5c6661;
+  --line: #dde1dc;
+  --accent: #17694f;
+  --on-accent: #ffffff;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #141816;
+  --surface: #1f2522;
+  --text: #edf1ee;
+  --muted: #a1aca6;
+  --line: #333b37;
+  --accent: #72cfad;
+  --on-accent: #0d2219;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html {
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  color: var(--text);
+  font: 17px/1.45 -apple-system, system-ui, sans-serif;
+}
+
+main {
+  min-height: 100dvh;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 96px);
+}
+
+h1 {
+  font-size: 34px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  margin: 28px 0 10px;
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+button {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.empty {
+  margin-top: 28px;
+  padding: 24px 20px;
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.empty h2 {
+  margin: 0 0 6px;
+}
+
+.empty p,
+.hint {
+  color: var(--muted);
+}
+
+.hint {
+  margin-top: 16px;
+  font-size: 15px;
+}
+
+.segmented {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.segmented button {
+  flex: 1 1 auto;
+  padding: 0 8px;
+  border-radius: 10px;
+  font-size: 15px;
+}
+
+.segmented button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+dl {
+  padding: 0 16px;
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 0;
+}
+
+dl div + div {
+  border-top: 1px solid var(--line);
+}
+
+dd {
+  color: var(--muted);
+  text-align: right;
+}
+
+nav {
+  position: fixed;
+  inset: auto 0 0;
+  display: flex;
+  padding: 6px 8px calc(env(safe-area-inset-bottom) + 4px);
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+nav button {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+nav button[aria-current='page'] {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+nav svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
