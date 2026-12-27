@@ -129,3 +129,22 @@ export interface SetRecord {
   /** Отмечено галочкой в списке, без ввода результата. */
   quick?: boolean
 }
+
+export type Period = 'morning' | 'evening'
+export type ScaleId = 'back' | 'leg'
+
+/** Название шкалы пользователь задаёт сам, в коде только общие слова. */
+export interface PainScale {
+  id: ScaleId
+  name: string
+}
+
+export interface PainMark {
+  /** День и время суток: «2026-01-31:morning». Поэтому на утро и вечер ровно по одной отметке. */
+  id: string
+  day: string
+  period: Period
+  at: number
+  back?: number
+  leg?: number
+}

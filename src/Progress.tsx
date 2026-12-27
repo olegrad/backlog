@@ -3,6 +3,7 @@ import { deleteWorkout } from './actions'
 import { BackButton } from './BackButton'
 import { db } from './db'
 import { dayText, minutes, PLACE_LABEL, setsText, timeText } from './format'
+import { PainProgress } from './PainProgress'
 import { href, replaceRoute, useRoute } from './route'
 
 export function Progress() {
@@ -15,8 +16,10 @@ export function Progress() {
   return (
     <>
       <h1>Прогресс</h1>
+      <PainProgress />
+      <h2>Тренировки</h2>
       {workouts.length ? (
-        <ul className="card first">
+        <ul className="card">
           {workouts.map((w) => (
             <li key={w.id}>
               <a href={href('progress', w.id)}>
@@ -29,9 +32,8 @@ export function Progress() {
           ))}
         </ul>
       ) : (
-        <section className="empty">
-          <h2>Тренировок ещё нет</h2>
-          <p>После первой здесь появится история, а позже графики боли и весов.</p>
+        <section className="empty flush">
+          <p>История появится после первой тренировки.</p>
         </section>
       )}
     </>

@@ -1,6 +1,6 @@
-import type { Complex, Exercise, Plan, Ref, SetRecord, Workout } from './model'
+import type { Complex, Exercise, PainMark, PainScale, Plan, Ref, SetRecord, Workout } from './model'
 
-export const FORMAT = 2
+export const FORMAT = 3
 
 export interface Backup {
   app: 'backlog'
@@ -10,6 +10,8 @@ export interface Backup {
   complexes: Complex[]
   workouts: Workout[]
   sets: SetRecord[]
+  pain: PainMark[]
+  scales: PainScale[]
 }
 
 export interface Diff<T> {
@@ -97,6 +99,19 @@ const isSet = (v: Json) =>
   oneOf(v.kind, ['reps', 'time', 'phases', 'done']) &&
   ['reps', 'seconds', 'holds', 'weight'].every((k) => v[k] === undefined || isTime(v[k]))
 
+const isScore = (v: unknown) => v === undefined || (Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 10)
+
+const isPain = (v: Json) =>
+  isText(v.day) &&
+  /^\d{4}-\d{2}-\d{2}$/.test(v.day) &&
+  oneOf(v.period, ['morning', 'evening']) &&
+  v.id === `${v.day}:${v.period as string}` &&
+  isTime(v.at) &&
+  isScore(v.back) &&
+  isScore(v.leg)
+
+const isScale = (v: Json) => oneOf(v.id, ['back', 'leg']) && isText(v.name)
+
 function checkRows(rows: unknown, label: string, isValid: (v: Json) => boolean) {
   if (!Array.isArray(rows)) throw new Error(`В файле нет списка «${label}».`)
   const ids = new Set<string>()
@@ -122,11 +137,15 @@ export function parseBackup(text: string, existing: { exercises: Exercise[]; com
 
   checkRows(data.exercises, 'Упражнения', isExercise)
   checkRows(data.complexes, 'Комплексы', isComplex)
-  // В файлах первого формата истории тренировок ещё нет.
+  // В старых файлах части разделов ещё нет.
   data.workouts ??= []
   data.sets ??= []
+  data.pain ??= []
+  data.scales ??= []
   checkRows(data.workouts, 'Тренировки', isWorkout)
   checkRows(data.sets, 'Подходы', isSet)
+  checkRows(data.pain, 'Отметки боли', isPain)
+  checkRows(data.scales, 'Шкалы боли', isScale)
   const backup = data as unknown as Backup
   const workoutIds = new Set(backup.workouts.map((w) => w.id))
   if (backup.sets.some((s) => !workoutIds.has(s.workoutId))) throw new Error('В файле есть подходы без тренировки.')
@@ -173,7 +192,7 @@ export function diff<T extends { id: string }>(current: T[], incoming: T[]): Dif
 
 /** Незаконченная тренировка в копию не входит. */
 export function makeBackup(
-  data: Pick<Backup, 'exercises' | 'complexes'> & Partial<Pick<Backup, 'workouts' | 'sets'>>,
+  data: Pick<Backup, 'exercises' | 'complexes'> & Partial<Pick<Backup, 'workouts' | 'sets' | 'pain' | 'scales'>>,
   now = new Date(),
 ): Backup {
   const workouts = (data.workouts ?? []).filter((w) => w.status === 'done')
@@ -186,5 +205,7 @@ export function makeBackup(
     complexes: data.complexes,
     workouts,
     sets: (data.sets ?? []).filter((s) => ids.has(s.workoutId)),
+    pain: data.pain ?? [],
+    scales: data.scales ?? [],
   }
 }

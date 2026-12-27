@@ -33,9 +33,16 @@ describe('импорт', () => {
     expect(back.workouts.map((x) => x.id)).toEqual(['1'])
     expect(back.sets).toEqual([set('1')])
   })
+  it('отметки боли входят в копию, неверный балл отклоняется', () => {
+    const mark = { id: '2026-01-02:morning', day: '2026-01-02', period: 'morning', at: 1000, back: 0, leg: 10 } as const
+    const file = (back: number) =>
+      JSON.stringify(makeBackup({ exercises: [], complexes: [], pain: [{ ...mark, back }], scales: [{ id: 'leg', name: 'Моя' }] }))
+    expect(parseBackup(file(0), none)).toMatchObject({ pain: [mark], scales: [{ id: 'leg', name: 'Моя' }] })
+    expect(() => parseBackup(file(11), none)).toThrow(/заполнена неверно/)
+  })
   it('читает файл первого формата без истории', () => {
-    const { workouts, sets, ...old } = makeBackup({ exercises: [ex('a')], complexes: [] })
-    expect([workouts, sets]).toEqual([[], []])
+    const { workouts, sets, pain, scales, ...old } = makeBackup({ exercises: [ex('a')], complexes: [] })
+    expect([workouts, sets, pain, scales]).toEqual([[], [], [], []])
     expect(parseBackup(JSON.stringify({ ...old, format: 1 }), none).workouts).toEqual([])
   })
   it('повторный импорт ничего не меняет, даже при другом порядке полей', () => {

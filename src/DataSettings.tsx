@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useRef, useState } from 'react'
 import { type Backup, diff, type Diff, makeBackup, parseBackup } from './backup'
 import { db } from './db'
-import type { Complex, Exercise, SetRecord, Workout } from './model'
+import type { Complex, Exercise, PainMark, PainScale, SetRecord, Workout } from './model'
 
 interface Preview {
   backup: Backup
@@ -10,6 +10,8 @@ interface Preview {
   complexes: Diff<Complex>
   workouts: Diff<Workout>
   sets: Diff<SetRecord>
+  pain: Diff<PainMark>
+  scales: Diff<PainScale>
 }
 
 const readAll = () =>
@@ -18,13 +20,15 @@ const readAll = () =>
     complexes: await db.complexes.toArray(),
     workouts: await db.workouts.toArray(),
     sets: await db.sets.toArray(),
+    pain: await db.pain.toArray(),
+    scales: await db.scales.toArray(),
   }))
 
 export function DataSettings() {
   const input = useRef<HTMLInputElement>(null)
   const [preview, setPreview] = useState<Preview>()
   const [message, setMessage] = useState('')
-  const count = useLiveQuery(() => db.exercises.count())
+  const count = useLiveQuery(() => Promise.all([db.exercises.count(), db.pain.count()]).then(([a, b]) => a + b))
 
   async function choose(file: File) {
     setMessage('')
@@ -38,19 +42,23 @@ export function DataSettings() {
         complexes: diff(current.complexes, backup.complexes),
         workouts: diff(current.workouts, backup.workouts),
         sets: diff(current.sets, backup.sets),
+        pain: diff(current.pain, backup.pain),
+        scales: diff(current.scales, backup.scales),
       })
     } catch (e) {
       setMessage(e instanceof Error ? e.message : 'Не получилось прочитать файл.')
     }
   }
 
-  async function apply({ exercises, complexes, workouts, sets }: Preview) {
+  async function apply({ exercises, complexes, workouts, sets, pain, scales }: Preview) {
     try {
       await db.transaction('rw', db.tables, async () => {
         await db.exercises.bulkPut([...exercises.added, ...exercises.changed])
         await db.complexes.bulkPut([...complexes.added, ...complexes.changed])
         await db.workouts.bulkPut([...workouts.added, ...workouts.changed])
         await db.sets.bulkPut([...sets.added, ...sets.changed])
+        await db.pain.bulkPut([...pain.added, ...pain.changed])
+        await db.scales.bulkPut([...scales.added, ...scales.changed])
       })
       setPreview(undefined)
       setMessage('Готово, данные загружены.')
@@ -82,7 +90,7 @@ export function DataSettings() {
   }
 
   const nothingNew =
-    preview && [preview.exercises, preview.complexes, preview.workouts, preview.sets].every((d) => d.added.length + d.changed.length === 0)
+    preview && [preview.exercises, preview.complexes, preview.workouts, preview.sets, preview.pain, preview.scales].every((d) => d.added.length + d.changed.length === 0)
 
   return (
     <>
@@ -117,6 +125,10 @@ export function DataSettings() {
               <Summary title="Подходы" diff={{ ...preview.sets, changed: [] }} changed={preview.sets.changed.length} />
             </>
           )}
+          {preview.backup.pain.length > 0 && (
+            <Summary title="Отметки боли" diff={{ ...preview.pain, changed: [] }} changed={preview.pain.changed.length} />
+          )}
+          {preview.backup.scales.length > 0 && <Summary title="Названия шкал боли" diff={preview.scales} />}
           {!nothingNew && <p>Остальное на телефоне останется как есть.</p>}
           <div className="actions">
             {!nothingNew && (

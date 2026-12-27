@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { activeWorkout } from './actions'
 import { db } from './db'
 import { daysAgo } from './format'
+import { PainCard } from './PainCard'
 import { href, replaceRoute } from './route'
 
 export function Today() {
@@ -38,6 +39,7 @@ export function Today() {
           </div>
         </section>
       )}
+      <PainCard />
       <h2>Выбери тренировку</h2>
       <ul className="card">
         {data.complexes.map((c) => {

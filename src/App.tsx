@@ -4,6 +4,8 @@ import { APP_NAME } from '../app.config'
 import { activeWorkout } from './actions'
 import { DataSettings } from './DataSettings'
 import { Library } from './Library'
+import { db } from './db'
+import { usePainScales } from './usePainScales'
 import { usePref } from './prefs'
 import { Progress } from './Progress'
 import { replaceRoute, useRoute } from './route'
@@ -120,6 +122,7 @@ function Settings() {
         <Toggle label="Звук таймера" on={sound} onChange={setSound} />
         <Toggle label="Не гасить экран" on={wakeLock} onChange={setWakeLock} />
       </div>
+      <ScaleNames />
       <DataSettings />
       <h2>Приложение</h2>
       <dl>
@@ -141,6 +144,35 @@ function Settings() {
           Чтобы установить на айфон: открой в Safari, нажми «Поделиться», затем «На экран „Домой“».
         </p>
       )}
+    </>
+  )
+}
+
+function ScaleNames() {
+  const scales = usePainScales()
+  return (
+    <>
+      <h2>Шкалы боли</h2>
+      <div className="card">
+        {scales.map((s, i) => (
+          <label key={s.id} className="toggle">
+            {i + 1}
+            <input
+              key={s.name}
+              className="text"
+              defaultValue={s.name}
+              maxLength={30}
+              enterKeyHint="done"
+              onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+              onBlur={(e) => {
+                const name = e.target.value.trim()
+                if (name && name !== s.name) void db.scales.put({ id: s.id, name })
+                else e.target.value = s.name
+              }}
+            />
+          </label>
+        ))}
+      </div>
     </>
   )
 }
