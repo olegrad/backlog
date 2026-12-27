@@ -67,13 +67,13 @@ export function daysAgo(at: number, now = Date.now()) {
 
 export function setText(r: SetRecord): string {
   const amount =
-    r.kind === 'done'
+    r.kind === 'done' || (r.reps === undefined && r.seconds === undefined)
       ? 'сделано'
       : r.kind === 'reps'
-        ? `${r.reps ?? '?'}`
+        ? `${r.reps}`
         : r.holds
           ? `${r.holds}×${r.seconds} с`
-          : `${r.seconds ?? '?'} с`
+          : `${r.seconds} с`
   return r.weight ? `${amount} × ${num(r.weight)} кг` : amount
 }
 

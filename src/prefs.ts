@@ -4,7 +4,7 @@ const listeners = new Set<() => void>()
 const read = (key: string) => localStorage.getItem(`backlog.${key}`) !== 'off'
 
 /** Включено, пока не выключили. */
-export type Pref = 'sound' | 'wakeLock'
+export type Pref = 'sound' | 'wakeLock' | 'listView'
 export const getPref = (key: Pref) => read(key)
 
 export function usePref(key: Pref): [boolean, (on: boolean) => void] {

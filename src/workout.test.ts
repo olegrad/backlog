@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Complex, Exercise, Plan, SetRecord, Step, Timer } from './model'
 import { completedSlots, cues, slotResult, timeline } from './timer'
-import { buildSteps, changeWeight, defaultAmount, openSlots, stepSlots } from './workout'
+import { buildSteps, changeWeight, defaultAmount, openSlots, quickRecords, stepSlots } from './workout'
 
 const ex = (id: string, plan: Plan = { kind: 'reps', reps: 10 }, sides: Exercise['sides'] = 'none'): Exercise => ({
   id, name: id, group: 'g', equipment: [], sides, status: 'active', plans: [plan],
@@ -74,6 +74,23 @@ describe('что подставить в подход', () => {
     expect([changeWeight(8, 1), changeWeight(10, 1), changeWeight(12.5, -1), changeWeight(10, -1), changeWeight(0, -1)]).toEqual([
       9, 12.5, 10, 9, 0,
     ])
+  })
+})
+
+describe('галочка в списке', () => {
+  it('закрывает все подходы обычными значениями и помнит прошлый вес', () => {
+    const s = step({ kind: 'reps', sets: 2, reps: 8, repsMax: 10, weight: 8 }, 'each')
+    const old = rec({ workoutId: 'old', reps: 9, weight: 10, side: 'left' })
+    const made = quickRecords('w', 0, s, [old], 5)
+    expect(made).toHaveLength(4)
+    expect(made[0]).toMatchObject({ side: 'left', reps: 9, weight: 10, quick: true })
+    expect(openSlots(s, made)).toEqual([])
+  })
+  it('не трогает уже записанное и не выдумывает числа', () => {
+    const s = step({ kind: 'reps', sets: 2, reps: 8 })
+    expect(quickRecords('w', 0, s, [rec({ set: 0, reps: 5 })], 5).map((r) => r.set)).toEqual([1])
+    expect(quickRecords('w', 0, step({ kind: 'reps' }), [], 5)[0].reps).toBeUndefined()
+    expect(quickRecords('w', 0, step(P1, 'each'), [], 5).map((r) => r.seconds)).toEqual([61, 61, 61, 61])
   })
 })
 

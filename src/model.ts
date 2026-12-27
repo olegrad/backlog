@@ -126,4 +126,6 @@ export interface SetRecord {
   seconds?: number
   holds?: number
   weight?: number
+  /** Отмечено галочкой в списке, без ввода результата. */
+  quick?: boolean
 }

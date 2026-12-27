@@ -91,3 +91,28 @@ export function defaultAmount(plan: Plan, side: Side | undefined, history: SetRe
 /** До 10 кг шаг 1 кг, дальше 2,5 кг. */
 export const changeWeight = (w: number, dir: 1 | -1) =>
   Math.max(0, dir > 0 ? w + (w < 10 ? 1 : 2.5) : w - (w <= 10 ? 1 : 2.5))
+
+/** Записи для галочки в списке: все незакрытые подходы с обычными значениями. */
+export function quickRecords(workoutId: string, index: number, step: Step, history: SetRecord[], now: number): SetRecord[] {
+  const plan = stepPlan(step)
+  const mine = history.filter((r) => r.workoutId === workoutId && r.step === index)
+  return openSlots(step, mine).map((slot) => {
+    const amount = defaultAmount(plan, slot.side, history)
+    const seconds = plan.kind === 'phases' ? plan.phases!.reduce((sum, p) => sum + p.seconds, 0) : amount.seconds
+    return {
+      id: setId(workoutId, index, slot),
+      workoutId,
+      exerciseId: step.exerciseId,
+      step: index,
+      set: slot.set,
+      at: now,
+      kind: plan.kind,
+      quick: true,
+      ...(slot.side && { side: slot.side }),
+      ...(amount.reps && { reps: amount.reps }),
+      ...(seconds && { seconds }),
+      ...(plan.holds && { holds: plan.holds }),
+      ...(amount.weight && { weight: amount.weight }),
+    }
+  })
+}

@@ -598,3 +598,58 @@ textarea {
     transition: none !important;
   }
 }
+
+.done-count {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.workout header {
+  gap: 12px;
+}
+
+.workout .long {
+  margin-top: 20px;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: -10px;
+}
+
+.check {
+  flex: 0 0 52px;
+  min-height: 60px;
+  padding: 0;
+}
+
+.check svg {
+  display: block;
+  width: 32px;
+  height: 32px;
+  margin: 0 auto;
+  border: 2px solid var(--muted);
+  border-radius: 10px;
+  fill: none;
+  stroke: transparent;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.check[aria-checked='true'] svg {
+  border-color: var(--accent);
+  background: var(--accent);
+  stroke: var(--on-accent);
+}
+
+.check[aria-checked='true'] + .row-button {
+  color: var(--muted);
+}
+
+.upcoming .card {
+  background: none;
+  border: 1px solid var(--line);
+}

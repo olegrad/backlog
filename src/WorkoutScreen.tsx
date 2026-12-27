@@ -1,10 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
-import { activeWorkout, deleteWorkout, recordSet, settleTimer, updateStep } from './actions'
+import { activeWorkout, checkStep, deleteWorkout, recordSet, settleTimer, uncheckStep, updateStep } from './actions'
 import { db } from './db'
 import { clock, dayText, planText, setsText, SIDE_LABEL } from './format'
 import type { SetRecord, Side, Slot, Timer, Workout } from './model'
-import { getPref } from './prefs'
+import { getPref, usePref } from './prefs'
 import { replaceRoute } from './route'
 import { playCues, stopCues } from './sound'
 import { Stepper } from './Stepper'
@@ -23,7 +23,8 @@ export function WorkoutScreen({ wakeLockFailed }: { wakeLockFailed: boolean }) {
     ])
     return { workout, records, history, exerciseId }
   })
-  const [view, setView] = useState<'step' | 'list'>('step')
+  const [preferList, setPreferList] = usePref('listView')
+  const [view, setView] = useState<'step' | 'list'>(preferList ? 'list' : 'step')
 
   if (!data) return null
   const { workout, records, history } = data
@@ -51,36 +52,39 @@ export function WorkoutScreen({ wakeLockFailed }: { wakeLockFailed: boolean }) {
     window.scrollTo(0, 0)
   }
 
+  const isDone = (i: number) => !openSlots(workout.steps[i], records.filter((r) => r.step === i)).length
+  const choose = (next: 'step' | 'list') => {
+    setPreferList(next === 'list')
+    // Из списка открываем первое несделанное, а не то, что уже отмечено.
+    const open = workout.steps.findIndex((_, i) => !isDone(i))
+    if (next === 'step' && view === 'list' && isDone(workout.current) && open >= 0) go(open)
+    else setView(next)
+  }
+
   return (
     <main className="workout">
       <header>
-        <button className="chip" aria-expanded={view === 'list'} onClick={() => setView(view === 'list' ? 'step' : 'list')}>
-          {workout.current + 1} из {workout.steps.length}
-        </button>
+        <span className="done-count">
+          Сделано {workout.steps.filter((_, i) => isDone(i)).length} из {workout.steps.length}
+        </span>
         <Total start={workout.start} />
         <button className="chip" onClick={() => db.workouts.update(workout.id, { end: Date.now() })}>
           Завершить
         </button>
       </header>
+      <div className="segmented" role="group" aria-label="Вид">
+        <button aria-pressed={view === 'list'} onClick={() => choose('list')}>
+          Списком
+        </button>
+        <button aria-pressed={view === 'step'} onClick={() => choose('step')}>
+          По одному
+        </button>
+      </div>
       {wakeLockFailed && (
         <p className="hint">Айфон не даёт держать экран включённым. Проверь режим энергосбережения.</p>
       )}
       {view === 'list' ? (
-        <ul className="card first">
-          {workout.steps.map((s, i) => {
-            const mine = records.filter((r) => r.step === i)
-            return (
-              <li key={i}>
-                <button className="row-button" aria-current={i === workout.current ? 'step' : undefined} onClick={() => go(i)}>
-                  {s.name}
-                  <small>
-                    {mine.length ? `${openSlots(s, mine).length ? 'Начато' : 'Сделано'}: ${setsText(mine)}` : planText(stepPlan(s), s.sides)}
-                  </small>
-                </button>
-              </li>
-            )
-          })}
-        </ul>
+        <Checklist workout={workout} records={records} isDone={isDone} go={go} />
       ) : (
         <StepView
           key={`${workout.current}:${workout.steps[workout.current].planIndex}`}
@@ -88,10 +92,61 @@ export function WorkoutScreen({ wakeLockFailed }: { wakeLockFailed: boolean }) {
           records={records.filter((r) => r.step === workout.current)}
           lastAt={Math.max(0, ...records.map((r) => r.at))}
           history={history}
+          upcoming={workout.steps.map((_, i) => i).filter((i) => i > workout.current && !isDone(i))}
           go={go}
         />
       )}
     </main>
+  )
+}
+
+interface ChecklistProps {
+  workout: Workout
+  records: SetRecord[]
+  isDone: (index: number) => boolean
+  go: (index: number) => void
+}
+
+function Checklist({ workout, records, isDone, go }: ChecklistProps) {
+  const allDone = workout.steps.every((_, i) => isDone(i))
+  return (
+    <>
+      <ul className="card first">
+        {workout.steps.map((s, i) => {
+          const mine = records.filter((r) => r.step === i)
+          const done = isDone(i)
+          const toggle = () => {
+            if (!done) return void checkStep(workout, i)
+            // Введённый вручную результат не стираем случайным касанием.
+            if (mine.some((r) => !r.quick) && !window.confirm(`Убрать отметку и записанные подходы: «${s.name}»?`)) return
+            void uncheckStep(workout, i)
+          }
+          return (
+            <li key={i} className="check-row">
+              <button className="check" role="checkbox" aria-checked={done} aria-label={`Сделано: ${s.name}`} onClick={toggle}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m5 12.5 4.5 4.5L19 7.5" />
+                </svg>
+              </button>
+              <button className="row-button" onClick={() => go(i)}>
+                {s.name}
+                <small>
+                  {mine.length ? `${done ? '' : 'Начато: '}${setsText(mine)}` : planText(stepPlan(s), s.sides)}
+                  {s.optional && ', по желанию'}
+                </small>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      {allDone && (
+        <div className="bar">
+          <button className="primary" onClick={() => db.workouts.update(workout.id, { end: Date.now() })}>
+            Завершить
+          </button>
+        </div>
+      )}
+    </>
   )
 }
 
@@ -110,10 +165,12 @@ interface StepProps {
   records: SetRecord[]
   lastAt: number
   history: SetRecord[]
+  /** Следующие несделанные упражнения. */
+  upcoming: number[]
   go: (index: number) => void
 }
 
-function StepView({ workout, records, lastAt, history, go }: StepProps) {
+function StepView({ workout, records, lastAt, history, upcoming, go }: StepProps) {
   const index = workout.current
   const step = workout.steps[index]
   const plan = stepPlan(step)
@@ -147,11 +204,11 @@ function StepView({ workout, records, lastAt, history, go }: StepProps) {
     action()
   }
 
-  const next = () => (isLast ? void db.workouts.update(workout.id, { end: Date.now() }) : go(index + 1))
+  const next = () => (upcoming.length ? go(upcoming[0]) : void db.workouts.update(workout.id, { end: Date.now() }))
   const record = once(async () => {
     if (!slot) return
     await recordSet(workout, index, { ...slot, side }, amount)
-    if (plan.kind === 'done' && open.length === 1 && !isLast) go(index + 1)
+    if (plan.kind === 'done' && open.length === 1 && upcoming.length) go(upcoming[0])
   })
   const startTimer = once(() => {
     const slots =
@@ -282,6 +339,22 @@ function StepView({ workout, records, lastAt, history, go }: StepProps) {
       </div>
       {slot && records.length > 0 && <RestClock since={lastAt} />}
 
+      {upcoming.length > 0 && (
+        <section className="upcoming">
+          <h2>Дальше</h2>
+          <ul className="card">
+            {upcoming.slice(0, 2).map((i) => (
+              <li key={i}>
+                <button className="row-button" onClick={() => go(i)}>
+                  {workout.steps[i].name}
+                  <small>{planText(stepPlan(workout.steps[i]), workout.steps[i].sides)}</small>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <div className="bar">
         <button className="secondary arrow" aria-label="Предыдущее упражнение" disabled={index === 0} onClick={() => go(index - 1)}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -294,7 +367,7 @@ function StepView({ workout, records, lastAt, history, go }: StepProps) {
           </button>
         ) : (
           <button className="primary" onClick={once(next)}>
-            {isLast ? 'Завершить' : 'Дальше'}
+            {upcoming.length ? 'Дальше' : 'Завершить'}
           </button>
         )}
         <button className="secondary arrow" aria-label="Следующее упражнение" disabled={isLast} onClick={() => go(index + 1)}>

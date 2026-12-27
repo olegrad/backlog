@@ -1,7 +1,7 @@
 import { db } from './db'
 import type { Complex, Place, SetRecord, Step, Timer, Workout } from './model'
 import { completedSlots, slotResult, type SlotResult, timeline } from './timer'
-import { type Amount, setId } from './workout'
+import { type Amount, quickRecords, setId } from './workout'
 import type { Slot } from './model'
 
 export const activeWorkout = () => db.workouts.where('status').equals('active').first()
@@ -39,6 +39,16 @@ export const recordSet = (w: Workout, step: number, slot: Slot, amount: Amount, 
   if (amount.weight) record.weight = amount.weight
   return db.sets.put(record)
 }
+
+export const checkStep = (w: Workout, index: number) =>
+  db.transaction('rw', db.sets, async () => {
+    const step = w.steps[index]
+    const history = await db.sets.where('exerciseId').equals(step.exerciseId).toArray()
+    await db.sets.bulkPut(quickRecords(w.id, index, step, history, Date.now()))
+  })
+
+export const uncheckStep = (w: Workout, index: number) =>
+  db.sets.where('workoutId').equals(w.id).filter((r) => r.step === index).delete()
 
 export const updateStep = (w: Workout, index: number, change: Partial<Step>) =>
   db.workouts.update(w.id, { steps: w.steps.map((s, i) => (i === index ? { ...s, ...change } : s)) })
