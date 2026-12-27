@@ -4,7 +4,9 @@ import { APP_NAME } from '../app.config'
 import { activeWorkout } from './actions'
 import { DataSettings } from './DataSettings'
 import { Library } from './Library'
+import { ComplexEdit } from './ComplexEdit'
 import { db } from './db'
+import { ExerciseEdit } from './ExerciseEdit'
 import { usePainScales } from './usePainScales'
 import { usePref } from './prefs'
 import { Progress } from './Progress'
@@ -50,7 +52,7 @@ const THEMES: { id: Theme; label: string }[] = [
 ]
 
 export function App() {
-  const [first, second, id] = useRoute()
+  const [first, second, id, copyOf] = useRoute()
   const tab = TABS.find((t) => t.id === first)?.id ?? 'today'
   const active = useLiveQuery(async () => (await activeWorkout())?.id ?? null)
   const [keepAwake] = usePref('wakeLock')
@@ -62,6 +64,11 @@ export function App() {
   }, [active])
 
   if (first === 'workout') return <WorkoutScreen wakeLockFailed={wakeLock.failed} />
+
+  if (first === 'edit' && id) {
+    const Edit = second === 'complex' ? ComplexEdit : ExerciseEdit
+    return <Edit key={`${second}:${id}:${copyOf}`} id={id} copyOf={copyOf} />
+  }
 
   return (
     <>

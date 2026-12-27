@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { BackButton } from './BackButton'
+import { CardActions } from './CardActions'
 import { planText, plural, variantsText } from './format'
 import type { LibraryData } from './Library'
 import type { Complex, ComplexItem, Part, Place, Ref } from './model'
@@ -12,7 +13,9 @@ const PARTS: [Part, string][] = [
 ]
 
 export function ComplexScreen({ complex, data }: { complex: Complex; data: LibraryData }) {
-  const [place, setPlace] = useState<Place>(complex.variants[0].place)
+  const [chosen, setPlace] = useState<Place>()
+  // Место могли убрать при правке.
+  const place = complex.variants.find((v) => v.place === chosen)?.place ?? complex.variants[0].place
   const items = complex.items.filter((i) => !i.onlyIn || i.onlyIn === place)
   const parts = PARTS.map(([id, title]) => ({ id, title, items: items.filter((i) => i.part === id) })).filter(
     (p) => p.items.length,
@@ -43,6 +46,7 @@ export function ComplexScreen({ complex, data }: { complex: Complex; data: Libra
           К тренировке
         </a>
       </p>
+      <CardActions kind="complex" row={complex} complexes={data.complexes} />
       {parts.map((part) => (
         <section key={part.id}>
           {parts.length > 1 && <h2>{part.title}</h2>}

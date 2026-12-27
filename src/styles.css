@@ -853,3 +853,203 @@ td {
 th {
   color: var(--muted);
 }
+
+a.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+}
+
+.link.add {
+  margin-top: 6px;
+}
+
+.card-actions {
+  margin-top: 6px;
+}
+
+.field {
+  margin-top: 18px;
+}
+
+.field > label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.plan-editor {
+  display: grid;
+  gap: 8px;
+}
+
+.number-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+}
+
+.number-row > span:first-child,
+.phase-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.number-row input {
+  width: 72px;
+  min-height: 46px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  text-align: center;
+}
+
+.number-row .phase-name {
+  text-align: left;
+}
+
+.remove {
+  flex: 0 0 44px;
+  color: var(--danger);
+  font-size: 24px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chips button {
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--surface);
+}
+
+.chips button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.edit-list {
+  padding: 0;
+  list-style: none;
+}
+
+.part-header {
+  padding: 12px 0 6px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.edit-item {
+  margin-bottom: 6px;
+  padding-left: 16px;
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.edit-item.dragging {
+  outline: 2px solid var(--accent);
+}
+
+.edit-head {
+  display: flex;
+  align-items: stretch;
+}
+
+/* touch-action: палец на ручке двигает строку, а не страницу. */
+.handle {
+  flex: 0 0 56px;
+  color: var(--muted);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.handle svg {
+  width: 24px;
+  height: 24px;
+  vertical-align: middle;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.edit-body {
+  display: grid;
+  justify-items: stretch;
+  padding: 0 16px 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.edit-body .link {
+  text-align: left;
+}
+
+.edit-body .field {
+  margin: 8px 0;
+}
+
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 11px 0;
+  text-align: left;
+}
+
+.pick svg {
+  flex: 0 0 28px;
+  height: 28px;
+  border: 2px solid var(--muted);
+  border-radius: 9px;
+  fill: none;
+  stroke: transparent;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pick[aria-checked='true'] svg {
+  border-color: var(--accent);
+  background: var(--accent);
+  stroke: var(--on-accent);
+}
+
+.edit-bar {
+  flex-wrap: wrap;
+}
+
+.error {
+  flex: 1 0 100%;
+  color: var(--danger);
+}

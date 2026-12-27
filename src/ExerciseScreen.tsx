@@ -1,4 +1,6 @@
 import { BackButton } from './BackButton'
+import { CardActions } from './CardActions'
+import { usedIn } from './edit'
 import { num, planText } from './format'
 import type { LibraryData } from './Library'
 import type { Exercise } from './model'
@@ -11,9 +13,7 @@ const SIDES: Record<Exercise['sides'], string> = {
 }
 
 export function ExerciseScreen({ exercise: e, data }: { exercise: Exercise; data: LibraryData }) {
-  const usedIn = [...data.complexes.values()].filter((c) =>
-    c.items.some((i) => 'exercise' in i.ref && i.ref.exercise === e.id),
-  )
+  const users = usedIn('exercise', e.id, data.complexes.values())
   const facts: [string, string | undefined][] = [
     ['План', e.plans.map((p) => planText(p, e.sides)).join(' или ')],
     ['Стороны', SIDES[e.sides]],
@@ -49,11 +49,12 @@ export function ExerciseScreen({ exercise: e, data }: { exercise: Exercise; data
             ),
         )}
       </dl>
-      {usedIn.length > 0 && (
+      <CardActions kind="exercise" row={e} complexes={data.complexes} />
+      {users.length > 0 && (
         <>
           <h2>В комплексах</h2>
           <ul className="card">
-            {usedIn.map((c) => (
+            {users.map((c) => (
               <li key={c.id}>
                 <a href={href('library', 'complex', c.id)}>
                   {c.name}
