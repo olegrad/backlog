@@ -38,6 +38,11 @@ export function ComplexScreen({ complex, data }: { complex: Complex; data: Libra
           ))}
         </div>
       )}
+      <p className="actions first">
+        <a className="primary" href={href('today', 'start', complex.id)}>
+          К тренировке
+        </a>
+      </p>
       {parts.map((part) => (
         <section key={part.id}>
           {parts.length > 1 && <h2>{part.title}</h2>}

@@ -1,9 +1,17 @@
+import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState, type ReactNode } from 'react'
 import { APP_NAME } from '../app.config'
+import { activeWorkout } from './actions'
 import { DataSettings } from './DataSettings'
 import { Library } from './Library'
+import { usePref } from './prefs'
+import { Progress } from './Progress'
 import { replaceRoute, useRoute } from './route'
+import { StartScreen } from './StartScreen'
 import { getTheme, setTheme, type Theme } from './theme'
+import { Today } from './Today'
+import { useWakeLock } from './useWakeLock'
+import { WorkoutScreen } from './WorkoutScreen'
 
 type Tab = 'today' | 'library' | 'progress' | 'settings'
 
@@ -33,11 +41,6 @@ const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
   },
 ]
 
-const EMPTY: Record<'today' | 'progress', { title: string; text: string }> = {
-  today: { title: 'Пока пусто', text: 'Здесь появятся отметка боли и тренировка на сегодня.' },
-  progress: { title: 'Данных ещё нет', text: 'Здесь будут графики боли и весов и календарь тренировок.' },
-}
-
 const THEMES: { id: Theme; label: string }[] = [
   { id: 'system', label: 'Как в системе' },
   { id: 'light', label: 'Светлая' },
@@ -45,22 +48,33 @@ const THEMES: { id: Theme; label: string }[] = [
 ]
 
 export function App() {
-  const [first] = useRoute()
+  const [first, second, id] = useRoute()
   const tab = TABS.find((t) => t.id === first)?.id ?? 'today'
+  const active = useLiveQuery(async () => (await activeWorkout())?.id ?? null)
+  const [keepAwake] = usePref('wakeLock')
+  const wakeLock = useWakeLock(Boolean(active) && keepAwake)
+
+  // Приложение закрыли посреди тренировки: открываем сразу её.
+  useEffect(() => {
+    if (active && !window.location.hash) replaceRoute('workout')
+  }, [active])
+
+  if (first === 'workout') return <WorkoutScreen wakeLockFailed={wakeLock.failed} />
 
   return (
     <>
       <main key={tab}>
-        {tab !== 'library' && <h1>{TABS.find((t) => t.id === tab)!.label}</h1>}
-        {tab === 'settings' ? (
-          <Settings />
-        ) : tab === 'library' ? (
+        {tab === 'library' ? (
           <Library />
+        ) : tab === 'progress' ? (
+          <Progress />
+        ) : tab === 'today' && second === 'start' ? (
+          <StartScreen key={id} id={id} />
         ) : (
-          <section className="empty">
-            <h2>{EMPTY[tab].title}</h2>
-            <p>{EMPTY[tab].text}</p>
-          </section>
+          <>
+            <h1>{TABS.find((t) => t.id === tab)!.label}</h1>
+            {tab === 'settings' ? <Settings /> : <Today />}
+          </>
         )}
       </main>
       <nav aria-label="Разделы">
@@ -79,6 +93,8 @@ export function App() {
 
 function Settings() {
   const [theme, setThemeState] = useState(getTheme)
+  const [sound, setSound] = usePref('sound')
+  const [wakeLock, setWakeLock] = usePref('wakeLock')
   const offlineReady = useOfflineReady()
   const installed = window.matchMedia('(display-mode: standalone)').matches
 
@@ -98,6 +114,11 @@ function Settings() {
             {t.label}
           </button>
         ))}
+      </div>
+      <h2>Тренировка</h2>
+      <div className="card">
+        <Toggle label="Звук таймера" on={sound} onChange={setSound} />
+        <Toggle label="Не гасить экран" on={wakeLock} onChange={setWakeLock} />
       </div>
       <DataSettings />
       <h2>Приложение</h2>
@@ -121,6 +142,15 @@ function Settings() {
         </p>
       )}
     </>
+  )
+}
+
+function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <label className="toggle">
+      {label}
+      <input type="checkbox" role="switch" checked={on} onChange={(e) => onChange(e.target.checked)} />
+    </label>
   )
 }
 

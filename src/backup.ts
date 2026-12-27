@@ -1,6 +1,6 @@
-import type { Complex, Exercise, Plan, Ref } from './model'
+import type { Complex, Exercise, Plan, Ref, SetRecord, Workout } from './model'
 
-export const FORMAT = 1
+export const FORMAT = 2
 
 export interface Backup {
   app: 'backlog'
@@ -8,6 +8,8 @@ export interface Backup {
   exportedAt: string
   exercises: Exercise[]
   complexes: Complex[]
+  workouts: Workout[]
+  sets: SetRecord[]
 }
 
 export interface Diff<T> {
@@ -74,6 +76,27 @@ function isComplex(v: Json) {
   )
 }
 
+const isTime = (v: unknown): v is number => Number.isFinite(v) && (v as number) > 0
+
+const isWorkout = (v: Json) =>
+  isText(v.name) &&
+  v.status === 'done' &&
+  isTime(v.start) &&
+  isTime(v.end) &&
+  v.end >= v.start &&
+  oneOf(v.place, ['home', 'gym']) &&
+  Array.isArray(v.steps) &&
+  v.steps.every((s) => isObject(s) && isText(s.exerciseId) && isText(s.name) && Array.isArray(s.plans) && s.plans.every(isPlan))
+
+const isSet = (v: Json) =>
+  isText(v.workoutId) &&
+  isText(v.exerciseId) &&
+  isTime(v.at) &&
+  Number.isInteger(v.step) &&
+  Number.isInteger(v.set) &&
+  oneOf(v.kind, ['reps', 'time', 'phases', 'done']) &&
+  ['reps', 'seconds', 'holds', 'weight'].every((k) => v[k] === undefined || isTime(v[k]))
+
 function checkRows(rows: unknown, label: string, isValid: (v: Json) => boolean) {
   if (!Array.isArray(rows)) throw new Error(`В файле нет списка «${label}».`)
   const ids = new Set<string>()
@@ -99,7 +122,14 @@ export function parseBackup(text: string, existing: { exercises: Exercise[]; com
 
   checkRows(data.exercises, 'Упражнения', isExercise)
   checkRows(data.complexes, 'Комплексы', isComplex)
+  // В файлах первого формата истории тренировок ещё нет.
+  data.workouts ??= []
+  data.sets ??= []
+  checkRows(data.workouts, 'Тренировки', isWorkout)
+  checkRows(data.sets, 'Подходы', isSet)
   const backup = data as unknown as Backup
+  const workoutIds = new Set(backup.workouts.map((w) => w.id))
+  if (backup.sets.some((s) => !workoutIds.has(s.workoutId))) throw new Error('В файле есть подходы без тренировки.')
 
   const exercises = new Set([...existing.exercises, ...backup.exercises].map((e) => e.id))
   const complexes = new Map([...existing.complexes, ...backup.complexes].map((c) => [c.id, c]))
@@ -141,6 +171,20 @@ export function diff<T extends { id: string }>(current: T[], incoming: T[]): Dif
   return result
 }
 
-export function makeBackup(exercises: Exercise[], complexes: Complex[], now = new Date()): Backup {
-  return { app: 'backlog', format: FORMAT, exportedAt: now.toISOString(), exercises, complexes }
+/** Незаконченная тренировка в копию не входит. */
+export function makeBackup(
+  data: Pick<Backup, 'exercises' | 'complexes'> & Partial<Pick<Backup, 'workouts' | 'sets'>>,
+  now = new Date(),
+): Backup {
+  const workouts = (data.workouts ?? []).filter((w) => w.status === 'done')
+  const ids = new Set(workouts.map((w) => w.id))
+  return {
+    app: 'backlog',
+    format: FORMAT,
+    exportedAt: now.toISOString(),
+    exercises: data.exercises,
+    complexes: data.complexes,
+    workouts,
+    sets: (data.sets ?? []).filter((s) => ids.has(s.workoutId)),
+  }
 }

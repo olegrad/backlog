@@ -13,7 +13,7 @@ const cx = (id: string, ...items: Complex['items'][number]['ref'][]): Complex =>
   id, name: `Комплекс ${id}`, status: 'active', variants: [{ place: 'home', type: 'soft' }],
   items: items.map((ref) => ({ ref, part: 'main' })),
 })
-const text = (e: Exercise[], c: Complex[]) => JSON.stringify(makeBackup(e, c))
+const text = (e: Exercise[], c: Complex[]) => JSON.stringify(makeBackup({ exercises: e, complexes: c }))
 
 describe('импорт', () => {
   it('экспорт и импорт возвращают те же данные', () => {
@@ -21,6 +21,22 @@ describe('импорт', () => {
     const back = parseBackup(text(e, c), none)
     expect(back.exercises).toEqual(e)
     expect(back.complexes).toEqual(c)
+  })
+  it('история входит в копию, незаконченная тренировка нет', () => {
+    const w = (id: string, status: 'done' | 'active') =>
+      ({ id, name: 'т', place: 'home', start: 1000, end: 2000, status, steps: [], current: 0 }) as const
+    const set = (workoutId: string) => ({ id: workoutId + 's', workoutId, exerciseId: 'a', step: 0, set: 0, at: 1500, kind: 'reps', reps: 8 }) as const
+    const file = makeBackup({
+      exercises: [ex('a')], complexes: [], workouts: [w('1', 'done'), w('2', 'active')].map((x) => ({ ...x, steps: [] })), sets: [set('1'), set('2')],
+    })
+    const back = parseBackup(JSON.stringify(file), none)
+    expect(back.workouts.map((x) => x.id)).toEqual(['1'])
+    expect(back.sets).toEqual([set('1')])
+  })
+  it('читает файл первого формата без истории', () => {
+    const { workouts, sets, ...old } = makeBackup({ exercises: [ex('a')], complexes: [] })
+    expect([workouts, sets]).toEqual([[], []])
+    expect(parseBackup(JSON.stringify({ ...old, format: 1 }), none).workouts).toEqual([])
   })
   it('повторный импорт ничего не меняет, даже при другом порядке полей', () => {
     const a = ex('a')
@@ -37,7 +53,7 @@ describe('импорт', () => {
   it.each([
     ['не JSON', '{', /не читается/],
     ['чужой файл', '{"a":1}', /не из Backlog/],
-    ['новый формат', JSON.stringify({ ...makeBackup([], []), format: 99 }), /более новой/],
+    ['новый формат', JSON.stringify({ ...makeBackup({ exercises: [], complexes: [] }), format: 99 }), /более новой/],
     ['повтор кода', text([ex('a'), ex('a')], []), /повторяется/],
     ['битая ссылка', text([], [cx('x', { exercise: 'нет' })]), /такой записи нет/],
     ['вложен сам в себя', text([], [cx('x', { complex: 'y' }), cx('y', { complex: 'x' })]), /сам в себя/],

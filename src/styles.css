@@ -8,6 +8,7 @@
   --accent: #17694f;
   --on-accent: #ffffff;
   --warn: #8f4d00;
+  --danger: #b3261e;
 }
 
 :root[data-theme='dark'] {
@@ -20,6 +21,7 @@
   --accent: #72cfad;
   --on-accent: #0d2219;
   --warn: #ffb45c;
+  --danger: #ff9c92;
 }
 
 * {
@@ -328,4 +330,271 @@ input::placeholder {
 
 .clarify {
   color: var(--warn);
+}
+
+a.primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.segmented.stacked {
+  flex-direction: column;
+}
+
+.row {
+  padding: 11px 0;
+}
+
+.row-button {
+  width: 100%;
+  padding: 11px 0;
+  text-align: left;
+}
+
+.row-button[aria-current] {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.with-bar {
+  margin-bottom: 84px;
+}
+
+/* Главная кнопка внизу, под большим пальцем. */
+.bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 1;
+  display: flex;
+  gap: 10px;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 10px 20px calc(env(safe-area-inset-bottom) + 12px);
+  background: var(--bg);
+}
+
+.bar.above-nav {
+  bottom: calc(env(safe-area-inset-bottom) + 63px);
+  padding-bottom: 10px;
+}
+
+.bar .primary {
+  min-height: 64px;
+  font-size: 20px;
+}
+
+.bar .arrow {
+  flex: 0 0 56px;
+  padding: 0;
+}
+
+.arrow svg {
+  width: 24px;
+  height: 24px;
+  vertical-align: middle;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.workout {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 110px);
+}
+
+.workout header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.chip {
+  min-width: 96px;
+  padding: 0 14px;
+  border-radius: 22px;
+  background: var(--surface);
+  font-size: 15px;
+}
+
+.total {
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.slot {
+  display: grid;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.slot h2 {
+  margin: 0;
+}
+
+.slot h2::first-letter {
+  text-transform: uppercase;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  padding: 6px;
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.stepper button {
+  flex: 0 0 72px;
+  min-height: 64px;
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--accent);
+  font-size: 32px;
+  line-height: 1;
+}
+
+.stepper label {
+  flex: 1;
+  text-align: center;
+}
+
+.stepper input {
+  width: 100%;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+
+.link {
+  color: var(--accent);
+  font-size: 16px;
+}
+
+.slot .link {
+  justify-self: start;
+}
+
+.link.danger {
+  color: var(--danger);
+}
+
+textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+}
+
+.toggle + .toggle {
+  border-top: 1px solid var(--line);
+}
+
+.toggle input {
+  position: relative;
+  width: 52px;
+  height: 32px;
+  border-radius: 16px;
+  background: var(--line);
+  appearance: none;
+  transition: background 0.15s;
+}
+
+.toggle input::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.15s;
+}
+
+.toggle input:checked {
+  background: var(--accent);
+}
+
+.toggle input:checked::after {
+  transform: translateX(20px);
+}
+
+.timer {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 20px);
+  background: var(--bg);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.timer.work {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.timer-label {
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.timer-value {
+  font-size: min(52vw, 260px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.timer-side {
+  min-height: 1.4em;
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.timer-next {
+  margin-bottom: 24px;
+  font-size: 20px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
 }

@@ -2,18 +2,22 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useRef, useState } from 'react'
 import { type Backup, diff, type Diff, makeBackup, parseBackup } from './backup'
 import { db } from './db'
-import type { Complex, Exercise } from './model'
+import type { Complex, Exercise, SetRecord, Workout } from './model'
 
 interface Preview {
   backup: Backup
   exercises: Diff<Exercise>
   complexes: Diff<Complex>
+  workouts: Diff<Workout>
+  sets: Diff<SetRecord>
 }
 
 const readAll = () =>
-  db.transaction('r', db.exercises, db.complexes, async () => ({
+  db.transaction('r', db.tables, async () => ({
     exercises: await db.exercises.toArray(),
     complexes: await db.complexes.toArray(),
+    workouts: await db.workouts.toArray(),
+    sets: await db.sets.toArray(),
   }))
 
 export function DataSettings() {
@@ -32,20 +36,24 @@ export function DataSettings() {
         backup,
         exercises: diff(current.exercises, backup.exercises),
         complexes: diff(current.complexes, backup.complexes),
+        workouts: diff(current.workouts, backup.workouts),
+        sets: diff(current.sets, backup.sets),
       })
     } catch (e) {
       setMessage(e instanceof Error ? e.message : 'Не получилось прочитать файл.')
     }
   }
 
-  async function apply({ exercises, complexes }: Preview) {
+  async function apply({ exercises, complexes, workouts, sets }: Preview) {
     try {
-      await db.transaction('rw', db.exercises, db.complexes, async () => {
+      await db.transaction('rw', db.tables, async () => {
         await db.exercises.bulkPut([...exercises.added, ...exercises.changed])
         await db.complexes.bulkPut([...complexes.added, ...complexes.changed])
+        await db.workouts.bulkPut([...workouts.added, ...workouts.changed])
+        await db.sets.bulkPut([...sets.added, ...sets.changed])
       })
       setPreview(undefined)
-      setMessage('Готово, база загружена.')
+      setMessage('Готово, данные загружены.')
       void navigator.storage?.persist?.()
     } catch {
       setMessage('Не получилось сохранить. Данные на телефоне не изменились.')
@@ -54,9 +62,9 @@ export function DataSettings() {
 
   async function exportAll() {
     setMessage('')
-    const { exercises, complexes } = await readAll()
+    const all = await readAll()
     const name = `backlog-${new Date().toLocaleDateString('sv')}.backup.json`
-    const file = new File([JSON.stringify(makeBackup(exercises, complexes), null, 1)], name, { type: 'application/json' })
+    const file = new File([JSON.stringify(makeBackup(all), null, 1)], name, { type: 'application/json' })
     if (navigator.canShare?.({ files: [file] })) {
       try {
         await navigator.share({ files: [file] })
@@ -74,7 +82,7 @@ export function DataSettings() {
   }
 
   const nothingNew =
-    preview && [preview.exercises, preview.complexes].every((d) => d.added.length + d.changed.length === 0)
+    preview && [preview.exercises, preview.complexes, preview.workouts, preview.sets].every((d) => d.added.length + d.changed.length === 0)
 
   return (
     <>
@@ -103,6 +111,12 @@ export function DataSettings() {
           <h2>{nothingNew ? 'Всё уже загружено' : 'Что изменится'}</h2>
           <Summary title="Упражнения" diff={preview.exercises} />
           <Summary title="Комплексы" diff={preview.complexes} />
+          {preview.backup.workouts.length > 0 && (
+            <>
+              <Summary title="Тренировки" diff={preview.workouts} />
+              <Summary title="Подходы" diff={{ ...preview.sets, changed: [] }} changed={preview.sets.changed.length} />
+            </>
+          )}
           {!nothingNew && <p>Остальное на телефоне останется как есть.</p>}
           <div className="actions">
             {!nothingNew && (
@@ -123,11 +137,11 @@ export function DataSettings() {
   )
 }
 
-function Summary({ title, diff }: { title: string; diff: Diff<{ name: string }> }) {
+function Summary({ title, diff, changed = diff.changed.length }: { title: string; diff: Omit<Diff<unknown>, 'changed'> & { changed: { name: string }[] }; changed?: number }) {
   return (
     <>
       <p>
-        {title}: добавится {diff.added.length}, изменится {diff.changed.length}, без изменений {diff.same}
+        {title}: добавится {diff.added.length}, изменится {changed}, без изменений {diff.same}
       </p>
       {diff.changed.length > 0 && <p>Будут заменены: {diff.changed.map((x) => x.name).join(', ')}</p>}
     </>

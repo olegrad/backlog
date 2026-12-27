@@ -67,3 +67,63 @@ export interface Complex {
   note?: string
   clarify?: string
 }
+
+export type Side = 'left' | 'right'
+
+export interface Step {
+  exerciseId: string
+  name: string
+  hint?: string
+  video?: string
+  sides: Exercise['sides']
+  plans: Plan[]
+  planIndex: number
+  /** Подходы сверх плана. */
+  extra: number
+  optional?: boolean
+}
+
+export interface Slot {
+  /** Номер подхода с нуля. */
+  set: number
+  side?: Side
+}
+
+/** Запущенный таймер. Время считается от startedAt, поэтому переживает блокировку экрана и перезапуск. */
+export interface Timer {
+  startedAt: number
+  mode: 'timer' | 'stopwatch'
+  step: number
+  slots: Slot[]
+  plan: Plan
+}
+
+export interface Workout {
+  id: string
+  name: string
+  complexId?: string
+  place: Place
+  start: number
+  end?: number
+  status: 'active' | 'done'
+  /** Копия плана на момент старта: правка комплекса не меняет историю. */
+  steps: Step[]
+  current: number
+  timer?: Timer
+  note?: string
+}
+
+export interface SetRecord {
+  id: string
+  workoutId: string
+  exerciseId: string
+  step: number
+  set: number
+  side?: Side
+  at: number
+  kind: Plan['kind']
+  reps?: number
+  seconds?: number
+  holds?: number
+  weight?: number
+}
