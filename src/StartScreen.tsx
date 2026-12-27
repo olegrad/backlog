@@ -1,46 +1,53 @@
-import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
-import { activeWorkout, startWorkout } from './actions'
+import { startWorkout } from './actions'
 import { BackButton } from './BackButton'
-import { db } from './db'
 import { planText, plural } from './format'
 import type { Place, Ref } from './model'
+import { useTextPref } from './prefs'
 import { replaceRoute } from './route'
-import { buildSteps } from './workout'
+import { conditions, fullMinutes, minutesFor, planFor } from './suggest'
+import { useDay } from './useDay'
+import { useNow } from './useNow'
 
-export function StartScreen({ id }: { id: string }) {
-  const data = useLiveQuery(async () => {
-    const [exercises, complexes, active, last] = await Promise.all([
-      db.exercises.toArray(),
-      db.complexes.toArray(),
-      activeWorkout(),
-      db.workouts.orderBy('start').reverse().filter((w) => w.complexId === id).first(),
-    ])
-    return {
-      exercises: new Map(exercises.map((e) => [e.id, e])),
-      complexes: new Map(complexes.map((c) => [c.id, c])),
-      active,
-      last,
-    }
-  }, [id])
-  const [chosenPlace, setPlace] = useState<Place>()
+interface Props {
+  id: string
+  /** Место и минуты приходят из подбора на экране «Сегодня». */
+  place?: string
+  limit?: string
+}
+
+export function StartScreen({ id, place: wantedPlace, limit }: Props) {
+  const now = useNow(60_000)
+  const data = useDay(now)
+  const [wake] = useTextPref('wake', '07:00')
+  const [chosenPlace, setPlace] = useState(wantedPlace)
   const [useAlt, setUseAlt] = useState(false)
+  /** Что пользователь включил или снял сам: важнее подсказок. */
+  const [manual, setManual] = useState<Record<string, boolean>>({})
 
   if (!data) return null
   const complex = data.complexes.get(id)
   if (!complex) return <BackButton />
   const places = complex.variants.map((v) => v.place)
-  const place = chosenPlace ?? (data.last && places.includes(data.last.place) ? data.last.place : places[0])
+  const lastPlace = data.workouts.filter((w) => w.complexId === id).sort((a, b) => b.start - a.start)[0]?.place
+  const place: Place = [chosenPlace as Place, lastPlace].find((p) => p && places.includes(p)) ?? places[0]
   const swap = complex.items.find((i) => i.alt)
   const nameOf = (ref: Ref) =>
     'exercise' in ref ? data.exercises.get(ref.exercise)?.name : data.complexes.get(ref.complex)?.name
-  const steps = buildSteps(complex, place, useAlt, data)
+
+  const all = planFor(complex, place, useAlt, data, conditions(data, now, wake), Number(limit) || undefined).steps
+  const isOn = (s: (typeof all)[number]) => manual[s.step.exerciseId] ?? !s.skip
+  const chosen = all.filter(isOn)
+  const full = fullMinutes(complex, place, all.map((s) => s.step), data)
 
   return (
     <>
       <BackButton />
       <h1 className="long">{complex.name}</h1>
-      <p className="hint">{plural(steps.length, 'упражнение', 'упражнения', 'упражнений')}</p>
+      <p className="hint">
+        {plural(chosen.length, 'упражнение', 'упражнения', 'упражнений')}
+        {chosen.length > 0 && `, около ${plural(minutesFor(chosen, all, full), 'минуты', 'минут', 'минут')}`}
+      </p>
       {places.length > 1 && (
         <div className="segmented first" role="group" aria-label="Место">
           {places.map((p) => (
@@ -61,12 +68,31 @@ export function StartScreen({ id }: { id: string }) {
         </div>
       )}
       <ul className="card first with-bar">
-        {steps.map((s) => (
-          <li key={s.exerciseId} className="row">
-            {s.name}
-            <small>{s.plans.map((p) => planText(p, s.sides)).join(' или ')}</small>
-          </li>
-        ))}
+        {all.map((s) => {
+          const on = isOn(s)
+          return (
+            <li key={s.step.exerciseId}>
+              <button
+                className="pick"
+                role="checkbox"
+                aria-checked={on}
+                onClick={() => setManual({ ...manual, [s.step.exerciseId]: !on })}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m5 12.5 4.5 4.5L19 7.5" />
+                </svg>
+                <span>
+                  {s.step.name}
+                  <small>
+                    {s.step.plans.map((p) => planText(p, s.step.sides)).join(' или ')}
+                    {s.step.optional && ', по желанию'}
+                  </small>
+                  {s.skip && <small className="clarify">{s.skip}</small>}
+                </span>
+              </button>
+            </li>
+          )
+        })}
       </ul>
       <div className="bar above-nav">
         {data.active ? (
@@ -76,9 +102,9 @@ export function StartScreen({ id }: { id: string }) {
         ) : (
           <button
             className="primary"
-            disabled={!steps.length}
+            disabled={!chosen.length}
             onClick={async () => {
-              await startWorkout(complex, place, steps)
+              await startWorkout(complex, place, chosen.map((s) => s.step))
               replaceRoute('workout')
             }}
           >

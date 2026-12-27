@@ -23,3 +23,21 @@ export function usePref(key: Pref): [boolean, (on: boolean) => void] {
     },
   ]
 }
+
+/** Текстовая настройка с запасным значением. */
+export function useTextPref(key: 'wake' | 'place', fallback: string): [string, (value: string) => void] {
+  const value = useSyncExternalStore(
+    (cb) => {
+      listeners.add(cb)
+      return () => listeners.delete(cb)
+    },
+    () => localStorage.getItem(`backlog.${key}`) ?? fallback,
+  )
+  return [
+    value,
+    (next) => {
+      localStorage.setItem(`backlog.${key}`, next)
+      listeners.forEach((cb) => cb())
+    },
+  ]
+}

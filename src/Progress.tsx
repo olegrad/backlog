@@ -1,15 +1,19 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { deleteWorkout } from './actions'
 import { BackButton } from './BackButton'
+import { Calendar } from './Calendar'
 import { db } from './db'
+import { ExerciseList, ExerciseProgress } from './ExerciseProgress'
 import { dayText, minutes, PLACE_LABEL, setsText, timeText } from './format'
 import { PainProgress } from './PainProgress'
 import { href, replaceRoute, useRoute } from './route'
 
 export function Progress() {
-  const [, id] = useRoute()
+  const [, id, exerciseId] = useRoute()
   const workouts = useLiveQuery(() => db.workouts.orderBy('start').reverse().filter((w) => w.status === 'done').toArray())
   if (!workouts) return null
+  if (id === 'exercises') return <ExerciseList />
+  if (id === 'exercise' && exerciseId) return <ExerciseProgress id={exerciseId} />
   const chosen = workouts.find((w) => w.id === id)
   if (chosen) return <WorkoutDetails key={chosen.id} id={chosen.id} />
 
@@ -19,21 +23,20 @@ export function Progress() {
       <PainProgress />
       <h2>Тренировки</h2>
       {workouts.length ? (
-        <ul className="card">
-          {workouts.map((w) => (
-            <li key={w.id}>
-              <a href={href('progress', w.id)}>
-                {w.name}
-                <small>
-                  {dayText(w.start)}, {timeText(w.start)}, {minutes(w.end! - w.start)}
-                </small>
+        <>
+          <ul className="card">
+            <li>
+              <a href={href('progress', 'exercises')}>
+                Прогресс по упражнениям
+                <small>Вес, повторения и секунды</small>
               </a>
             </li>
-          ))}
-        </ul>
+          </ul>
+          <Calendar workouts={workouts} />
+        </>
       ) : (
         <section className="empty flush">
-          <p>История появится после первой тренировки.</p>
+          <p>Календарь и графики появятся после первой тренировки.</p>
         </section>
       )}
     </>
@@ -60,9 +63,11 @@ function WorkoutDetails({ id }: { id: string }) {
         {w.steps.map((s, i) => {
           const mine = sets.filter((r) => r.step === i)
           return (
-            <li key={i} className="row">
-              {s.name}
-              <small>{mine.length ? setsText(mine) : 'Пропущено'}</small>
+            <li key={i}>
+              <a href={href('progress', 'exercise', s.exerciseId)}>
+                {s.name}
+                <small>{mine.length ? setsText(mine) : 'Пропущено'}</small>
+              </a>
             </li>
           )
         })}

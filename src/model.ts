@@ -63,6 +63,8 @@ export interface Complex {
   items: ComplexItem[]
   status: Status
   painTag?: string
+  /** Утром предлагать первым. */
+  morning?: boolean
   minutes?: number
   note?: string
   clarify?: string

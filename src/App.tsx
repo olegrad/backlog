@@ -8,7 +8,7 @@ import { ComplexEdit } from './ComplexEdit'
 import { db } from './db'
 import { ExerciseEdit } from './ExerciseEdit'
 import { usePainScales } from './usePainScales'
-import { usePref } from './prefs'
+import { usePref, useTextPref } from './prefs'
 import { Progress } from './Progress'
 import { replaceRoute, useRoute } from './route'
 import { StartScreen } from './StartScreen'
@@ -52,7 +52,7 @@ const THEMES: { id: Theme; label: string }[] = [
 ]
 
 export function App() {
-  const [first, second, id, copyOf] = useRoute()
+  const [first, second, id, copyOf, limit] = useRoute()
   const tab = TABS.find((t) => t.id === first)?.id ?? 'today'
   const active = useLiveQuery(async () => (await activeWorkout())?.id ?? null)
   const [keepAwake] = usePref('wakeLock')
@@ -78,7 +78,7 @@ export function App() {
         ) : tab === 'progress' ? (
           <Progress />
         ) : tab === 'today' && second === 'start' ? (
-          <StartScreen key={id} id={id} />
+          <StartScreen key={id} id={id} place={copyOf} limit={limit} />
         ) : (
           <>
             <h1>{TABS.find((t) => t.id === tab)!.label}</h1>
@@ -104,6 +104,7 @@ function Settings() {
   const [theme, setThemeState] = useState(getTheme)
   const [sound, setSound] = usePref('sound')
   const [wakeLock, setWakeLock] = usePref('wakeLock')
+  const [wake, setWake] = useTextPref('wake', '07:00')
   const offlineReady = useOfflineReady()
   const installed = window.matchMedia('(display-mode: standalone)').matches
 
@@ -128,6 +129,10 @@ function Settings() {
       <div className="card">
         <Toggle label="Звук таймера" on={sound} onChange={setSound} />
         <Toggle label="Не гасить экран" on={wakeLock} onChange={setWakeLock} />
+        <label className="toggle">
+          Обычный подъём
+          <input className="time" type="time" value={wake} onChange={(e) => e.target.value && setWake(e.target.value)} />
+        </label>
       </div>
       <ScaleNames />
       <DataSettings />

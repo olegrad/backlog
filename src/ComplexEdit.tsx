@@ -131,6 +131,13 @@ function Form({ source, isNew, data }: { source?: Complex; isNew: boolean; data:
         ))}
       </div>
 
+      <div className="card first">
+        <label className="toggle">
+          Предлагать утром
+          <input type="checkbox" role="switch" checked={draft.morning ?? false} onChange={(e) => set({ morning: e.target.checked || undefined })} />
+        </label>
+      </div>
+
       <h2>{plural(count, 'пункт', 'пункта', 'пунктов')}</h2>
       <ul className="edit-list" ref={list}>
         {rows.map((row, i) => {

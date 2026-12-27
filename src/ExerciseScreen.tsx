@@ -49,6 +49,11 @@ export function ExerciseScreen({ exercise: e, data }: { exercise: Exercise; data
             ),
         )}
       </dl>
+      <p>
+        <a className="link" href={href('progress', 'exercise', e.id)}>
+          Прогресс по упражнению
+        </a>
+      </p>
       <CardActions kind="exercise" row={e} complexes={data.complexes} />
       {users.length > 0 && (
         <>
