@@ -43,6 +43,15 @@ describe('подбор тренировки', () => {
     expect(ids(run(day({ marks: [mark('morning', 8)] }), at(18)))).toBe('rest')
     expect(ids(run(day({ marks: [mark('morning', 2, 7)] }), at(18)))).toBe('rest')
   })
+  it('три ступени: 0–3 всё, 4–6 сначала мягкие, 7–10 отдых', () => {
+    // «main» не делали дольше всех, поэтому без боли он первый.
+    const workouts = [done('leg', 'home', at(12, 0, 9)), done('stretch', 'home', at(12, 0, 8))]
+    const first = (pain: number) => ids(run(day({ workouts, marks: [mark('morning', pain, 0)] }), at(18))).split(',')[0]
+    expect([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(first)).toEqual([
+      'main', 'main', 'main', 'main', 'stretch', 'stretch', 'stretch', 'rest', 'rest', 'rest', 'rest',
+    ])
+    expect(ids(run(day({ workouts, marks: [mark('morning', 5, 0)] }), at(18)))).toBe('stretch,leg,main')
+  })
   it('вечерняя отметка важнее утренней', () => {
     expect(ids(run(day({ marks: [mark('morning', 2), mark('evening', 8)] }), at(18)))).toBe('rest')
     expect(ids(run(day({ marks: [mark('morning', 8), mark('evening', 2)] }), at(18)))).toBe('leg,main,stretch')

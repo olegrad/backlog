@@ -161,7 +161,7 @@ export function suggest(data: DayData, c: Conditions, place: Place, limit?: numb
       if (lastAt && dayKey(lastAt) === today) return []
       const plan = planFor(complex, at, false, data, c)
       if (!plan.steps.length || kept(plan.steps).length * 2 < plan.steps.length) return []
-      return [{ complex, place: at, lastAt, minutes: plan.minutes, lighter: plan.steps.some((s) => s.skip && stepPlan(s.step).weight) }]
+      return [{ complex, type: variant.type, place: at, lastAt, minutes: plan.minutes, lighter: plan.steps.some((s) => s.skip && stepPlan(s.step).weight) }]
     })
 
   let found = collect(place, allowed)
@@ -177,10 +177,16 @@ export function suggest(data: DayData, c: Conditions, place: Place, limit?: numb
 
   const legFirst = c.leg !== undefined && (c.leg >= NO_WEIGHT_FROM || c.leg > (c.back ?? 0))
   const forLeg = (x: Complex) => legFirst && x.painTag === 'нога'
-  // Утренние комплексы утром идут первыми, а в остальное время последними.
-  const rank = (x: Complex) => (forLeg(x) ? 0 : Boolean(x.morning) === c.morning ? 1 : 2)
+  const sore = (c.pain ?? 0) >= NO_WEIGHT_FROM
+  const rank = ({ complex: x, type }: (typeof found)[number]) => {
+    if (forLeg(x)) return 0
+    // Днём при боли 4–6 сначала всё мягкое, укрепляющее только на замену.
+    if (sore && !c.morning) return type === 'soft' ? 1 : 2
+    // Утренние комплексы утром идут первыми, а в остальное время последними.
+    return Boolean(x.morning) === c.morning ? 1 : 2
+  }
   found.sort(
-    (a, b) => rank(a.complex) - rank(b.complex) || a.lastAt - b.lastAt || a.complex.name.localeCompare(b.complex.name, 'ru'),
+    (a, b) => rank(a) - rank(b) || a.lastAt - b.lastAt || a.complex.name.localeCompare(b.complex.name, 'ru'),
   )
 
   return {
@@ -194,13 +200,13 @@ export function suggest(data: DayData, c: Conditions, place: Place, limit?: numb
           : 'Ещё не делал'
       const limitText = c.morning
         ? 'утром только лёгкое'
-        : !f.lighter
-          ? ''
-          : (c.pain ?? 0) >= NO_WEIGHT_FROM
-          ? `без весов, боль ${c.pain}`
-          : c.recentPower
-            ? 'без весов, они были меньше 48 часов назад'
-            : ''
+        : sore && f.type === 'soft'
+          ? `боль ${c.pain}, поэтому мягкая`
+          : !f.lighter
+            ? ''
+            : sore
+              ? `без весов, боль ${c.pain}`
+              : 'без весов, они были меньше 48 часов назад'
       return {
         complex: f.complex,
         place: f.place,
